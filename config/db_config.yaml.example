@@ -1,0 +1,11 @@
+# Copy this file to config/db_config.yaml and fill in your credentials.
+# config/db_config.yaml is listed in .gitignore — never commit real credentials.
+
+host: localhost
+port: 5432
+database: cascade_retail
+username: pipeline_user
+password: "${DB_PASSWORD}"    # Set DB_PASSWORD in your environment or .env file
+pool_size: 10
+max_overflow: 20
+connect_timeout: 30
