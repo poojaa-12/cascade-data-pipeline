@@ -1,0 +1,56 @@
+spark:
+  app_name: "CascadeDataPipeline"
+  master: "local[*]"          # Override with cluster URL for production (e.g., spark://master:7077)
+  executor_memory: "4g"
+  driver_memory: "2g"
+  executor_cores: 4
+  num_partitions: 16          # Matches 16-node cluster for parallel processing
+  shuffle_partitions: 16
+  adaptive_query_execution: true
+  broadcast_threshold_mb: 256
+
+pipeline:
+  input_path: "data/raw/"
+  output_path: "data/processed/"
+  log_path: "logs/"
+  output_report_path: "output/"
+  input_format: "csv"         # csv, parquet, json
+  output_format: "parquet"    # parquet recommended for downstream consumption
+  checkpoint_dir: "data/checkpoints/"
+
+partitioning:
+  time_window: "daily"        # daily, weekly, monthly — drives partition strategy
+  customer_segments:
+    - "retail"
+    - "wholesale"
+    - "enterprise"
+  partition_columns:
+    - "transaction_date"
+    - "customer_segment"
+
+validation:
+  max_null_percentage: 0.05           # Fail if >5% nulls in any required field
+  min_records_per_partition: 100      # Warn if a partition is suspiciously sparse
+  schema_drift_threshold: 0.10        # Flag if >10% of column types differ from baseline
+  required_columns:
+    - "transaction_id"
+    - "customer_id"
+    - "product_id"
+    - "transaction_date"
+    - "quantity"
+    - "unit_price"
+    - "total_amount"
+  numeric_range_checks:
+    quantity: {min: 1, max: 10000}
+    unit_price: {min: 0.01, max: 100000}
+    total_amount: {min: 0.01, max: 10000000}
+
+batch:
+  write_batch_size: 10000     # Records per PostgreSQL batch insert
+  checkpoint_interval: 50000  # Emit progress every N records
+
+logging:
+  level: "INFO"               # DEBUG, INFO, WARNING, ERROR
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+  file_rotation: "midnight"
+  backup_count: 30

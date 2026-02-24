@@ -1,34 +1,39 @@
-# Python cache
+# ── Credentials ──────────────────────────────────────────────
+config/db_config.yaml
+.env
+*.env
+
+# ── Python ───────────────────────────────────────────────────
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
+.pytest_cache/
+*.egg-info/
+dist/
+build/
 
-# Jupyter Notebook checkpoints
-.ipynb_checkpoints/
-
-# Data files
-data/raw/
+# ── Data (large files) ───────────────────────────────────────
+data/raw/*.csv
+data/raw/*.parquet
+data/raw/*.json
+data/raw/dimensions/
 data/processed/
-# Python cache
-__pycache__/
-*.pyc
+data/checkpoints/
+data/sample/
 
-# Jupyter Notebook checkpoints
-.ipynb_checkpoints/
+# ── Spark ────────────────────────────────────────────────────
+derby.log
+metastore_db/
+spark-warehouse/
 
-# Data files
-data/raw/
-data/processed/
-__pycache__/
-*.pyc
-# Jupyter Notebook checkpoints
+# ── Jupyter ──────────────────────────────────────────────────
 .ipynb_checkpoints/
-# Data files
-data/raw/
-data/processed/
-# Logs
-logs/
-# Configs
-config/*.json
-config/*.yaml
-# Output files
-output/
+*.ipynb_checkpoints
+
+# ── Logs & output ────────────────────────────────────────────
+logs/*.log
+output/*.json
+
+# ── OS ───────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
