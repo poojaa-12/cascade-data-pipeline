@@ -33,7 +33,6 @@ from scripts.validate import (
     validate_raw,
 )
 
-# ─────────────────────────────────────────────────────────────
 # Helpers
 # ─────────────────────────────────────────────────────────────
 
@@ -59,7 +58,6 @@ def good_row(txn_id="TXN001", cust="CUST1", prod="PROD1",
                qty, price, total, segment)
 
 
-# ─────────────────────────────────────────────────────────────
 # check_not_empty
 # ─────────────────────────────────────────────────────────────
 
@@ -75,7 +73,6 @@ class TestCheckNotEmpty:
         assert result.status == CheckStatus.FAILED
 
 
-# ─────────────────────────────────────────────────────────────
 # check_required_columns
 # ─────────────────────────────────────────────────────────────
 
@@ -92,7 +89,6 @@ class TestCheckRequiredColumns:
         assert "nonexistent_col" in result.message
 
 
-# ─────────────────────────────────────────────────────────────
 # check_null_rates
 # ─────────────────────────────────────────────────────────────
 
@@ -116,7 +112,6 @@ class TestCheckNullRates:
         assert len(failed) == 1
 
 
-# ─────────────────────────────────────────────────────────────
 # check_numeric_ranges
 # ─────────────────────────────────────────────────────────────
 
@@ -136,7 +131,6 @@ class TestCheckNumericRanges:
         assert any(r.status == CheckStatus.WARNING for r in results)
 
 
-# ─────────────────────────────────────────────────────────────
 # check_duplicate_keys
 # ─────────────────────────────────────────────────────────────
 
@@ -152,7 +146,6 @@ class TestCheckDuplicateKeys:
         assert result.status == CheckStatus.FAILED
 
 
-# ─────────────────────────────────────────────────────────────
 # check_customer_segments
 # ─────────────────────────────────────────────────────────────
 
@@ -173,7 +166,6 @@ class TestCheckCustomerSegments:
         assert "vip_unknown" in result.message
 
 
-# ─────────────────────────────────────────────────────────────
 # check_schema_drift
 # ─────────────────────────────────────────────────────────────
 
@@ -200,7 +192,6 @@ class TestCheckSchemaDrift:
         assert result.status == CheckStatus.PASSED
 
 
-# ─────────────────────────────────────────────────────────────
 # ValidationReport
 # ─────────────────────────────────────────────────────────────
 

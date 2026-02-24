@@ -1,15 +1,10 @@
 """
-validate.py — Automated data quality checks for the Cascade pipeline.
+validate.py - Data quality checks that run at two pipeline stages:
 
-Checks run at two stages:
-  - RAW: Immediately after extraction, before any transformation.
-  - PROCESSED: After transformation, before loading to PostgreSQL.
+  RAW       - right after extraction, before we touch anything
+  PROCESSED - after transformation, before loading to Postgres
 
-Each check emits a ValidationResult. The pipeline aborts if any FAILED results
-are present; WARNING results are logged but don't block execution.
-
-This module is the "garbage in, garbage out" firewall — catching schema
-inconsistencies, data drift, and corrupt rows before they reach the warehouse.
+A FAILED check aborts the run. WARNINGs get logged but don't block.
 """
 
 import logging
@@ -81,9 +76,7 @@ class ValidationReport:
         )
 
 
-# ─────────────────────────────────────────────────────────────
-# Individual check functions
-# ─────────────────────────────────────────────────────────────
+# --- Individual check functions ---
 
 def check_not_empty(df: DataFrame, stage: str) -> ValidationResult:
     """Fail if the DataFrame contains zero rows."""
@@ -370,9 +363,7 @@ def check_schema_drift(
     )
 
 
-# ─────────────────────────────────────────────────────────────
-# Public entry points
-# ─────────────────────────────────────────────────────────────
+# --- Public entry points ---
 
 def validate_raw(
     df: DataFrame,

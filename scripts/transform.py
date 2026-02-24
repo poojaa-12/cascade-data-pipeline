@@ -1,15 +1,9 @@
 """
-transform.py — Core Spark transformation layer for the Cascade pipeline.
+transform.py - Spark transformations for the Cascade pipeline.
 
-Key design decisions:
-  1. Intelligent Partitioning: Data is partitioned by (transaction_date, customer_segment)
-     so each node processes a coherent, independent chunk. 16 partitions map directly to
-     16 cluster nodes — eliminating shuffle overhead for the most common aggregations.
-
-  2. Incremental enrichment: Dimension data (customers, products) is broadcast-joined
-     onto the fact stream so each executor has a local copy instead of shuffling GBs.
-
-  3. Computed columns are added in a single pass to avoid multiple scans of the same data.
+The big idea: partition by (date, customer_segment) so each of the 16 cluster
+nodes gets a coherent chunk. Dimension tables are small enough to broadcast,
+so the fat transaction table never shuffles.
 """
 
 import logging
@@ -89,12 +83,11 @@ def enrich_with_time_features(df: DataFrame) -> DataFrame:
 def enrich_with_customer_data(
     df: DataFrame,
     customers_df: DataFrame,
-    spark: SparkSession,
 ) -> DataFrame:
     """Broadcast-join customer dimension onto transactions.
 
-    Broadcasts the customer dimension (typically <1 GB) to every executor,
-    avoiding a shuffle of the much-larger transactions table.
+    Customer dim is typically <1 GB, so broadcasting it to every executor
+    avoids shuffling the much larger transactions table.
     """
     broadcast_customers = F.broadcast(
         customers_df.select("customer_id", "segment", "region", "country")
@@ -151,11 +144,7 @@ def enrich_with_product_data(
 
 
 def compute_derived_metrics(df: DataFrame) -> DataFrame:
-    """Add revenue, margin, and running-total columns.
-
-    Running totals use a window ordered by date within each customer partition —
-    this pattern is O(n) per partition, not O(n²) globally.
-    """
+    """Add net_amount, margin, and per-customer running revenue."""
     customer_time_window = (
         Window
         .partitionBy("customer_id")
@@ -181,14 +170,9 @@ def apply_intelligent_partitioning(
     df: DataFrame,
     num_partitions: int = DEFAULT_NUM_PARTITIONS,
 ) -> DataFrame:
-    """Repartition by (transaction_date, customer_segment) for balanced parallel processing.
-
-    Why this matters:
-      - Sequential scan of 100 GB on 1 node → ~5 hours.
-      - Partitioned across 16 nodes with co-located data → ~30 minutes.
-      - Partitioning by (date, segment) ensures each executor works on a contiguous
-        time window for one customer segment — maximising data locality and minimising
-        cross-partition aggregation at the load stage.
+    """Repartition by (date, segment) so each executor gets a contiguous time
+    window for one customer segment. This keeps data local and avoids the
+    cross-partition shuffle that made the old single-machine job take 5+ hours.
     """
     logger.info(
         "Repartitioning to %d partitions by (transaction_date, customer_segment)",
@@ -237,7 +221,7 @@ def run_transformations(
     df = enrich_with_time_features(df)
 
     if customers_df is not None:
-        df = enrich_with_customer_data(df, customers_df, spark)
+        df = enrich_with_customer_data(df, customers_df)
     if products_df is not None:
         df = enrich_with_product_data(df, products_df)
 

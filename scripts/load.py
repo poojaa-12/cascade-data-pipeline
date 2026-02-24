@@ -1,16 +1,9 @@
 """
-load.py — Optimized PostgreSQL loading layer for the Cascade pipeline.
+load.py - Batch-loads data into PostgreSQL.
 
-Design choices:
-  1. Batch inserts (10 000 rows/batch) — trades a small latency penalty for
-     dramatically lower per-row overhead compared to individual INSERTs.
-  2. Upsert semantics (INSERT … ON CONFLICT DO UPDATE) — makes every pipeline
-     run idempotent. Re-running after a failure won't produce duplicates.
-  3. Dimension tables are loaded before fact tables to honour FK constraints.
-  4. Connection pooling via psycopg2 is managed by the caller (pipeline.py),
-     but each function accepts an explicit connection so it can be tested in
-     isolation with a mock connection.
-  5. All writes are wrapped in explicit transactions; failures roll back cleanly.
+Uses INSERT ... ON CONFLICT (upsert) so pipeline re-runs are idempotent.
+Dimensions are loaded before the fact table to satisfy foreign keys.
+Each function takes an explicit connection for easy testing with mocks.
 """
 
 import logging
@@ -28,9 +21,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_BATCH_SIZE = 10_000
 
 
-# ─────────────────────────────────────────────────────────────
-# Connection management
-# ─────────────────────────────────────────────────────────────
+# --- Connection management ---
 
 def build_connection_string(config: Dict[str, Any]) -> str:
     """Construct a psycopg2 DSN from config dict.
@@ -76,7 +67,6 @@ def get_connection(db_config: Dict[str, Any]) -> Generator[psycopg2.extensions.c
 
 def initialize_schema(conn: psycopg2.extensions.connection, schema_path: str) -> None:
     """Execute schema.sql and indexes.sql to set up (or verify) the DB schema."""
-    import os
     index_path = os.path.join(os.path.dirname(schema_path), "indexes.sql")
 
     with conn.cursor() as cur:
@@ -93,9 +83,7 @@ def initialize_schema(conn: psycopg2.extensions.connection, schema_path: str) ->
     logger.info("Schema initialization complete")
 
 
-# ─────────────────────────────────────────────────────────────
-# Dimension loaders
-# ─────────────────────────────────────────────────────────────
+# --- Dimension loaders ---
 
 def load_time_dimension(conn: psycopg2.extensions.connection, df: DataFrame) -> int:
     """Upsert time dimension rows from *df* (must have time feature columns)."""
@@ -193,9 +181,7 @@ def load_product_dimension(conn: psycopg2.extensions.connection, df: DataFrame) 
     return len(data)
 
 
-# ─────────────────────────────────────────────────────────────
-# Fact and aggregate loaders
-# ─────────────────────────────────────────────────────────────
+# --- Fact and aggregate loaders ---
 
 def load_transactions(
     conn: psycopg2.extensions.connection,
@@ -307,9 +293,7 @@ def load_daily_aggregates(
     return len(data)
 
 
-# ─────────────────────────────────────────────────────────────
-# Pipeline run tracking
-# ─────────────────────────────────────────────────────────────
+# --- Pipeline run tracking ---
 
 def record_pipeline_run(
     conn: psycopg2.extensions.connection,

@@ -27,7 +27,6 @@ from scripts.transform import (
     enrich_with_time_features,
 )
 
-# ─────────────────────────────────────────────────────────────
 # Fixtures
 # ─────────────────────────────────────────────────────────────
 
@@ -63,7 +62,6 @@ def sample_rows():
     ]
 
 
-# ─────────────────────────────────────────────────────────────
 # clean_raw_transactions
 # ─────────────────────────────────────────────────────────────
 
@@ -112,7 +110,6 @@ class TestCleanRawTransactions:
         assert out.first()["region"] == "WEST"
 
 
-# ─────────────────────────────────────────────────────────────
 # enrich_with_time_features
 # ─────────────────────────────────────────────────────────────
 
@@ -146,7 +143,6 @@ class TestEnrichWithTimeFeatures:
         assert out.first()["is_weekend"] is True
 
 
-# ─────────────────────────────────────────────────────────────
 # compute_derived_metrics
 # ─────────────────────────────────────────────────────────────
 
@@ -173,7 +169,6 @@ class TestComputeDerivedMetrics:
             assert float(row["customer_running_revenue"]) >= 0
 
 
-# ─────────────────────────────────────────────────────────────
 # apply_intelligent_partitioning
 # ─────────────────────────────────────────────────────────────
 
@@ -192,7 +187,6 @@ class TestApplyIntelligentPartitioning:
         assert before == after
 
 
-# ─────────────────────────────────────────────────────────────
 # compute_daily_aggregates
 # ─────────────────────────────────────────────────────────────
 

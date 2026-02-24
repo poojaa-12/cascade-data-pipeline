@@ -1,21 +1,11 @@
 """
-pipeline.py — Main orchestrator for the Cascade Distributed Data Pipeline.
+pipeline.py - Main entry point for the Cascade pipeline.
 
-Entry point:
-    python scripts/pipeline.py [--config config/pipeline_config.yaml]
-                               [--db-config config/db_config.yaml]
-                               [--input-path data/raw/]
-                               [--dry-run]
+    python scripts/pipeline.py --dry-run
+    python scripts/pipeline.py --db-config config/db_config.yaml
 
-Pipeline stages (in order):
-    1. Initialize Spark session with cluster-optimized settings
-    2. Extract raw retail data
-    3. Validate raw data (abort on FAILED checks)
-    4. Transform: clean → enrich → partition intelligently
-    5. Validate processed data
-    6. Load dimensions, facts, and aggregates to PostgreSQL
-    7. Record pipeline run metadata and quality results
-    8. Write summary report to output/
+Stages: extract -> validate (raw) -> transform -> validate (processed) ->
+        write parquet -> load to postgres -> log run metadata
 """
 
 import argparse
@@ -53,9 +43,7 @@ from scripts.validate import validate_processed, validate_raw
 PIPELINE_VERSION = "1.0.0"
 
 
-# ─────────────────────────────────────────────────────────────
-# Logging setup
-# ─────────────────────────────────────────────────────────────
+
 
 def configure_logging(log_dir: str, level: str = "INFO") -> None:
     log_path = Path(log_dir)
@@ -84,9 +72,7 @@ def configure_logging(log_dir: str, level: str = "INFO") -> None:
     logging.getLogger("pyspark").setLevel(logging.WARNING)
 
 
-# ─────────────────────────────────────────────────────────────
-# Spark session factory
-# ─────────────────────────────────────────────────────────────
+
 
 def create_spark_session(spark_config: Dict[str, Any]) -> SparkSession:
     """Build a SparkSession with settings tuned for the pipeline workload."""
@@ -122,18 +108,14 @@ def create_spark_session(spark_config: Dict[str, Any]) -> SparkSession:
     return spark
 
 
-# ─────────────────────────────────────────────────────────────
-# Configuration helpers
-# ─────────────────────────────────────────────────────────────
+
 
 def load_config(config_path: str) -> Dict[str, Any]:
     with open(config_path) as fh:
         return yaml.safe_load(fh)
 
 
-# ─────────────────────────────────────────────────────────────
-# Report writer
-# ─────────────────────────────────────────────────────────────
+
 
 def write_summary_report(
     output_dir: str,
@@ -160,9 +142,7 @@ def write_summary_report(
     logging.getLogger(__name__).info("Summary report written to '%s'", report_file)
 
 
-# ─────────────────────────────────────────────────────────────
-# Main pipeline
-# ─────────────────────────────────────────────────────────────
+
 
 def run_pipeline(
     pipeline_config: Dict[str, Any],
@@ -347,9 +327,7 @@ def run_pipeline(
     return run_metadata
 
 
-# ─────────────────────────────────────────────────────────────
-# CLI
-# ─────────────────────────────────────────────────────────────
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(

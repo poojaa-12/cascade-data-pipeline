@@ -1,10 +1,7 @@
 """
-generate_sample_data.py — Realistic retail sample data generator.
-
-Generates CSV files in data/raw/ that match the pipeline's expected schema.
-Produces 6 months of daily transactions across multiple customer segments,
-regions, and product categories — suitable for demonstrating and testing
-the full pipeline without real data.
+generate_sample_data.py - Creates realistic retail transaction CSVs for
+testing the pipeline without real data. Generates 6 months of daily
+transactions across multiple segments, regions, and product categories.
 
 Usage:
     python scripts/generate_sample_data.py
@@ -17,11 +14,9 @@ import os
 import random
 import uuid
 from datetime import date, timedelta
-from decimal import Decimal
 from pathlib import Path
 
 
-# ─────────────────────────────────────────────────────────────
 # Configuration constants
 # ─────────────────────────────────────────────────────────────
 
@@ -60,7 +55,6 @@ SEGMENT_DISCOUNT = {
 }
 
 
-# ─────────────────────────────────────────────────────────────
 # ID pools (pre-generated for referential consistency)
 # ─────────────────────────────────────────────────────────────
 
@@ -93,7 +87,6 @@ def generate_product_pool(n: int) -> list:
     return pool
 
 
-# ─────────────────────────────────────────────────────────────
 # Transaction row generator
 # ─────────────────────────────────────────────────────────────
 
@@ -132,7 +125,6 @@ def generate_transaction(customer: dict, product: dict, txn_date: date) -> dict:
     }
 
 
-# ─────────────────────────────────────────────────────────────
 # Write helpers
 # ─────────────────────────────────────────────────────────────
 
@@ -163,7 +155,6 @@ def write_dimension(rows: list, fields: list, output_path: str) -> None:
     print(f"  Wrote {len(rows):,} rows → {output_path}")
 
 
-# ─────────────────────────────────────────────────────────────
 # Main generator
 # ─────────────────────────────────────────────────────────────
 

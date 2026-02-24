@@ -2,10 +2,10 @@
 -- Designed for analytical workloads: star schema with a central fact table
 -- and supporting dimension tables.
 
--- ─────────────────────────────────────────────────────────────
+--
 -- Dimension: Time
 -- Pre-populated via pipeline; avoids per-query date arithmetic.
--- ─────────────────────────────────────────────────────────────
+--
 CREATE TABLE IF NOT EXISTS dim_time (
     time_id     SERIAL PRIMARY KEY,
     date        DATE        NOT NULL,
@@ -19,9 +19,9 @@ CREATE TABLE IF NOT EXISTS dim_time (
     CONSTRAINT uq_dim_time_date UNIQUE (date)
 );
 
--- ─────────────────────────────────────────────────────────────
+--
 -- Dimension: Customer
--- ─────────────────────────────────────────────────────────────
+--
 CREATE TABLE IF NOT EXISTS dim_customer (
     customer_id  VARCHAR(50)  PRIMARY KEY,
     segment      VARCHAR(50)  NOT NULL,           -- retail, wholesale, enterprise
@@ -31,9 +31,9 @@ CREATE TABLE IF NOT EXISTS dim_customer (
     updated_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- ─────────────────────────────────────────────────────────────
+--
 -- Dimension: Product
--- ─────────────────────────────────────────────────────────────
+--
 CREATE TABLE IF NOT EXISTS dim_product (
     product_id   VARCHAR(50)     PRIMARY KEY,
     category     VARCHAR(100)    NOT NULL,
@@ -43,10 +43,10 @@ CREATE TABLE IF NOT EXISTS dim_product (
     created_at   TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- ─────────────────────────────────────────────────────────────
+--
 -- Fact: Transactions
 -- Central table; rows reference all three dimensions.
--- ─────────────────────────────────────────────────────────────
+--
 CREATE TABLE IF NOT EXISTS fact_transactions (
     transaction_id   VARCHAR(100)    PRIMARY KEY,
     customer_id      VARCHAR(50)     NOT NULL REFERENCES dim_customer(customer_id),
@@ -61,10 +61,10 @@ CREATE TABLE IF NOT EXISTS fact_transactions (
     processed_at     TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- ─────────────────────────────────────────────────────────────
+--
 -- Aggregate: Daily Metrics
 -- Pre-computed per pipeline run; dramatically speeds up dashboards.
--- ─────────────────────────────────────────────────────────────
+--
 CREATE TABLE IF NOT EXISTS agg_daily_metrics (
     metric_id          SERIAL PRIMARY KEY,
     date               DATE            NOT NULL,
@@ -78,10 +78,10 @@ CREATE TABLE IF NOT EXISTS agg_daily_metrics (
     CONSTRAINT uq_daily_metrics UNIQUE (date, customer_segment, region)
 );
 
--- ─────────────────────────────────────────────────────────────
+--
 -- Operational: Pipeline Run Tracking
 -- Every pipeline execution writes one row here for observability.
--- ─────────────────────────────────────────────────────────────
+--
 CREATE TABLE IF NOT EXISTS pipeline_runs (
     run_id                  SERIAL PRIMARY KEY,
     run_timestamp           TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -94,10 +94,10 @@ CREATE TABLE IF NOT EXISTS pipeline_runs (
     pipeline_version        VARCHAR(20)
 );
 
--- ─────────────────────────────────────────────────────────────
+--
 -- Operational: Data Quality Results
 -- One row per validation check per pipeline run.
--- ─────────────────────────────────────────────────────────────
+--
 CREATE TABLE IF NOT EXISTS data_quality_results (
     result_id    SERIAL PRIMARY KEY,
     run_id       INTEGER         REFERENCES pipeline_runs(run_id),

@@ -1,8 +1,8 @@
 """
-extract.py — Data extraction layer for the Cascade pipeline.
+extract.py - Reads raw retail data into Spark DataFrames.
 
-Reads raw retail data from local filesystem, HDFS, or S3 into Spark DataFrames.
-Supports CSV, Parquet, and JSON input formats with configurable schema enforcement.
+Handles CSV, Parquet, and JSON from local paths, HDFS, or S3.
+Schema is enforced at read time to catch upstream issues early.
 """
 
 import logging
@@ -23,24 +23,24 @@ from pyspark.sql.types import (
 
 logger = logging.getLogger(__name__)
 
-# Canonical schema for raw retail transaction files.
-# Enforcing schema at read time catches upstream data issues early.
+# Expected schema for raw transaction CSVs. Enforced at read time so
+# malformed rows surface immediately rather than corrupting downstream tables.
 RAW_TRANSACTION_SCHEMA = StructType([
-    StructField("transaction_id",   StringType(),              nullable=False),
-    StructField("customer_id",      StringType(),              nullable=False),
-    StructField("product_id",       StringType(),              nullable=False),
-    StructField("transaction_date", DateType(),                nullable=False),
-    StructField("quantity",         IntegerType(),             nullable=False),
-    StructField("unit_price",       DecimalType(10, 2),        nullable=False),
-    StructField("total_amount",     DecimalType(12, 2),        nullable=False),
-    StructField("discount_amount",  DecimalType(10, 2),        nullable=True),
-    StructField("store_id",         StringType(),              nullable=True),
-    StructField("region",           StringType(),              nullable=True),
-    StructField("customer_segment", StringType(),              nullable=True),
-    StructField("category",         StringType(),              nullable=True),
-    StructField("subcategory",      StringType(),              nullable=True),
-    StructField("brand",            StringType(),              nullable=True),
-    StructField("processed_at",     TimestampType(),           nullable=True),
+    StructField("transaction_id", StringType(), nullable=False),
+    StructField("customer_id", StringType(), nullable=False),
+    StructField("product_id", StringType(), nullable=False),
+    StructField("transaction_date", DateType(), nullable=False),
+    StructField("quantity", IntegerType(), nullable=False),
+    StructField("unit_price", DecimalType(10, 2), nullable=False),
+    StructField("total_amount", DecimalType(12, 2), nullable=False),
+    StructField("discount_amount", DecimalType(10, 2), nullable=True),
+    StructField("store_id", StringType(), nullable=True),
+    StructField("region", StringType(), nullable=True),
+    StructField("customer_segment", StringType(), nullable=True),
+    StructField("category", StringType(), nullable=True),
+    StructField("subcategory", StringType(), nullable=True),
+    StructField("brand", StringType(), nullable=True),
+    StructField("processed_at", TimestampType(), nullable=True),
 ])
 
 
