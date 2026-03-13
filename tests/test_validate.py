@@ -177,14 +177,23 @@ class TestCheckSchemaDrift:
                                     drift_threshold=0.10)
         assert result.status == CheckStatus.PASSED
 
-    def test_fails_when_drift_exceeds_threshold(self, spark):
-        # Baseline has many columns not in the tiny schema
-        baseline = list(SIMPLE_SCHEMA.fieldNames()) + [f"col_{i}" for i in range(20)]
+    def test_fails_when_required_columns_missing(self, spark):
+        # Baseline expects columns that aren't in the actual DataFrame
+        baseline = list(SIMPLE_SCHEMA.fieldNames()) + [f"required_col_{i}" for i in range(20)]
         df       = make_df(spark, [good_row()])
         result   = check_schema_drift(df, "RAW",
                                       baseline_columns=baseline,
                                       drift_threshold=0.10)
         assert result.status == CheckStatus.FAILED
+
+    def test_passes_when_extra_columns_present(self, spark):
+        # Extra columns in actual data vs baseline are fine (raw data often has more)
+        baseline = ["transaction_id", "customer_id"]  # subset of actual schema
+        df       = make_df(spark, [good_row()])
+        result   = check_schema_drift(df, "RAW",
+                                      baseline_columns=baseline,
+                                      drift_threshold=0.10)
+        assert result.status == CheckStatus.PASSED
 
     def test_passes_without_baseline(self, spark):
         df     = make_df(spark, [good_row()])

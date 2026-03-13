@@ -315,9 +315,10 @@ def check_schema_drift(
     baseline_columns: Optional[List[str]] = None,
     drift_threshold: float = 0.10,
 ) -> ValidationResult:
-    """Detect column-count drift relative to a known-good baseline schema.
+    """Detect column drift relative to a known-good baseline schema.
 
-    A drift of >10% in column presence suggests an upstream schema change.
+    Only missing columns count as drift — extra columns in raw data are normal
+    (upstream may add fields). Drift = missing_count / baseline_count.
     """
     if baseline_columns is None:
         return ValidationResult(
@@ -330,9 +331,9 @@ def check_schema_drift(
     current_cols = set(df.columns)
     baseline_set = set(baseline_columns)
 
-    added   = current_cols - baseline_set
-    removed = baseline_set - current_cols
-    drift   = (len(added) + len(removed)) / max(len(baseline_set), 1)
+    added   = current_cols - baseline_set   # informational only
+    removed = baseline_set - current_cols   # this is the problem
+    drift   = len(removed) / max(len(baseline_set), 1)
 
     if drift > drift_threshold:
         return ValidationResult(
@@ -342,24 +343,24 @@ def check_schema_drift(
             metric_value=drift,
             threshold=drift_threshold,
             message=(
-                f"Schema drift {drift:.1%} exceeds threshold. "
-                f"Added: {list(added)}, Removed: {list(removed)}"
+                f"Schema drift {drift:.1%} — required columns missing: {sorted(removed)}"
             ),
         )
-    if drift > 0:
+    if removed:
         return ValidationResult(
             check_name="schema_drift",
             stage=stage,
             status=CheckStatus.WARNING,
             metric_value=drift,
             threshold=drift_threshold,
-            message=f"Minor schema drift {drift:.1%}. Added: {list(added)}, Removed: {list(removed)}",
+            message=f"Minor drift {drift:.1%} — columns missing: {sorted(removed)}",
         )
+    extra = f" ({len(added)} extra columns present, which is fine)" if added else ""
     return ValidationResult(
         check_name="schema_drift",
         stage=stage,
         status=CheckStatus.PASSED,
-        message="No schema drift detected",
+        message=f"All baseline columns present{extra}",
     )
 
 

@@ -152,18 +152,27 @@ def compute_derived_metrics(df: DataFrame) -> DataFrame:
         .rowsBetween(Window.unboundedPreceding, Window.currentRow)
     )
 
-    return (
+    df = (
         df
         .withColumn("net_amount",
                     F.col("total_amount") - F.col("discount_amount"))
-        .withColumn("margin",
-                    F.when(F.col("unit_cost").isNotNull(),
-                           (F.col("net_amount") - F.col("unit_cost") * F.col("quantity"))
-                           / F.col("net_amount"))
-                    .otherwise(F.lit(None)))
         .withColumn("customer_running_revenue",
                     F.sum("net_amount").over(customer_time_window))
     )
+
+    # margin requires unit_cost from the product dimension join.
+    # Skip the column entirely when running without dimension data (e.g. tests).
+    if "unit_cost" in df.columns:
+        df = df.withColumn(
+            "margin",
+            F.when(
+                F.col("unit_cost").isNotNull(),
+                (F.col("net_amount") - F.col("unit_cost") * F.col("quantity"))
+                / F.col("net_amount"),
+            ).otherwise(F.lit(None)),
+        )
+
+    return df
 
 
 def apply_intelligent_partitioning(

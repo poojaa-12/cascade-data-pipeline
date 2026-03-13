@@ -12,9 +12,13 @@ import argparse
 import csv
 import os
 import random
-import uuid
 from datetime import date, timedelta
 from pathlib import Path
+
+
+def _rand_id(prefix: str, length: int = 8) -> str:
+    """Generate a deterministic hex ID using Python's seeded random, not os entropy."""
+    return f"{prefix}{random.getrandbits(length * 4):0{length}X}"
 
 
 # Configuration constants
@@ -62,7 +66,7 @@ def generate_customer_pool(n: int) -> list:
     pool = []
     for _ in range(n):
         pool.append({
-            "customer_id": f"CUST{uuid.uuid4().hex[:8].upper()}",
+            "customer_id": _rand_id("CUST"),
             "segment":     random.choice(SEGMENTS),
             "region":      random.choice(REGIONS),
             "country":     "USA",
@@ -78,7 +82,7 @@ def generate_product_pool(n: int) -> list:
         pmin, pmax  = PRICE_RANGES[category]
         unit_cost   = round(random.uniform(pmin * 0.4, pmax * 0.6), 2)
         pool.append({
-            "product_id":  f"PROD{uuid.uuid4().hex[:8].upper()}",
+            "product_id":  _rand_id("PROD"),
             "category":    category,
             "subcategory": subcategory,
             "brand":       random.choice(BRANDS),
@@ -107,7 +111,7 @@ def generate_transaction(customer: dict, product: dict, txn_date: date) -> dict:
     total_amount    = round(total_before_discount - discount_amount, 2)
 
     return {
-        "transaction_id":   f"TXN{uuid.uuid4().hex[:12].upper()}",
+        "transaction_id":   _rand_id("TXN", length=12),
         "customer_id":      customer["customer_id"],
         "product_id":       product["product_id"],
         "transaction_date": txn_date.isoformat(),

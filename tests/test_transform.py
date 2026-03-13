@@ -30,14 +30,15 @@ from scripts.transform import (
 # Fixtures
 # ─────────────────────────────────────────────────────────────
 
+# All fields nullable=True so we can inject nulls when testing null-filtering logic.
 RAW_SCHEMA = StructType([
-    StructField("transaction_id",   StringType(),       False),
-    StructField("customer_id",      StringType(),       False),
-    StructField("product_id",       StringType(),       False),
-    StructField("transaction_date", DateType(),         False),
-    StructField("quantity",         IntegerType(),      False),
-    StructField("unit_price",       DecimalType(10, 2), False),
-    StructField("total_amount",     DecimalType(12, 2), False),
+    StructField("transaction_id",   StringType(),       True),
+    StructField("customer_id",      StringType(),       True),
+    StructField("product_id",       StringType(),       True),
+    StructField("transaction_date", DateType(),         True),
+    StructField("quantity",         IntegerType(),      True),
+    StructField("unit_price",       DecimalType(10, 2), True),
+    StructField("total_amount",     DecimalType(12, 2), True),
     StructField("discount_amount",  DecimalType(10, 2), True),
     StructField("store_id",         StringType(),       True),
     StructField("region",           StringType(),       True),
